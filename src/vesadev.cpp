@@ -251,7 +251,7 @@ const s8 *VesaDev::drvId()
 	return "VESA";
 }
 
-void VesaDev::switchVc(bool enter)
+bool VesaDev::switchVc(bool enter)
 {
 	if (enter) {
 		static bool inited = false;
@@ -271,8 +271,6 @@ void VesaDev::switchVc(bool enter)
 		call_bios();
 
 		if (!inited) {
-			inited = true;
-
 			r.eax = VBE_FUN_LOGICAL_SCANLINE;
 			r.ebx = 1; // get scan line length
 			call_bios(); // return ebx: scan line length in bytes
@@ -287,14 +285,23 @@ void VesaDev::switchVc(bool enter)
 			seteuid(getuid());
 
 			mVMemBase = (u8 *)mmap(0, mBytesPerLine * scanline_height, PROT_READ | PROT_WRITE, MAP_SHARED, fd, mode_info.phys_base_ptr);
+			if (mVMemBase == MAP_FAILED) {
+				perror("mapping VESA framebuffer");
+				if (fd >= 0) close(fd);
+				mVMemBase = 0;
+				save_restore_mode(false);
+				save_restore_state(false);
+				return false;
+			}
 			close(fd);
+			inited = true;
 		}
 	} else {
 		save_restore_mode(false);
 		save_restore_state(false);
 	}
 
-	Screen::switchVc(enter);
+	return Screen::switchVc(enter);
 }
 
 void VesaDev::initScrollType()

@@ -84,17 +84,26 @@ FbDev *FbDev::initFbDev()
 		return 0;
 	}
 
-	return new FbDev();
+	u8 *memory = (u8 *)mmap(0, finfo.smem_len, PROT_READ | PROT_WRITE, MAP_SHARED, fbdev_fd, 0);
+	if (memory == MAP_FAILED) {
+		perror("mapping framebuffer");
+		close(fbdev_fd);
+		return 0;
+	}
+	return new FbDev(memory);
 }
 
-FbDev::FbDev()
+FbDev::FbDev(u8 *memory)
 {
+	mVMemBase = memory;
 	mWidth = vinfo.xres;
 	mHeight = vinfo.yres;
 	mBitsPerPixel = vinfo.bits_per_pixel;
+	// Linux also reports RGB555 as 16 bits of storage with five green bits.
+	if (mBitsPerPixel == 16 && vinfo.red.length == 5 &&
+	    vinfo.green.length == 5 && vinfo.blue.length == 5)
+		mBitsPerPixel = 15;
 	mBytesPerLine = finfo.line_length;
-	mVMemBase = (u8 *)mmap(0, finfo.smem_len, PROT_READ | PROT_WRITE, MAP_SHARED, fbdev_fd, 0);
-
 
 	if (mRotateType == Rotate0 || mRotateType == Rotate180) {
 		bool ypan = (vinfo.yres_virtual > vinfo.yres && finfo.ypanstep && !(FH(1) % finfo.ypanstep));

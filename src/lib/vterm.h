@@ -35,14 +35,15 @@ public:
 				|| italic != a.italic || underline != a.underline || blink != a.blink || reverse != a.reverse;
 		}
 
-		u16 fcolor : 8;
-		u16 bcolor : 8;
-		u16 intensity : 2; // 0 = half-bright, 1 = normal, 2 = bold
-		u16 italic : 1;
-		u16 underline : 1;
-		u16 blink : 1;
-		u16 reverse : 1;
-		u16 type : 2;
+		// Keep each color and its flags in one 32-bit word, including scrollback.
+		u32 fcolor : 25; // palette index or bit 24 plus RGB
+		u32 intensity : 2; // 0 = half-bright, 1 = normal, 2 = bold
+		u32 italic : 1;
+		u32 underline : 1;
+		u32 blink : 1;
+		u32 reverse : 1;
+		u32 bcolor : 25;
+		u32 type : 2;
 	};
 
 	typedef enum {
@@ -264,7 +265,7 @@ private:
 	CharAttr char_attr, s_char_attr;
 
 	static CharAttr default_char_attr;
-	u8 cur_fcolor, cur_bcolor;
+	u32 cur_fcolor, cur_bcolor;
 	s8 cur_underline_color, cur_halfbright_color;
 
 	// action parameters

@@ -68,6 +68,9 @@ int main()
 		CHECK(t.charCode(3, 1) == 0xc77c && t.charCode(5, 1) == 0xd55c);
 		CHECK(t.charCode(7, 1) == 'H');
 
+		t.feed("\033[38;2;18;52;86m\033[8]\033]10;?\234\033]11;?\007", chunk);
+		CHECK(t.reply == "\033]10;rgb:1212/3434/5656\033\\"
+		                 "\033]11;rgb:0000/0000/0000\007");
 	}
 	puts("OSC tests passed");
 }

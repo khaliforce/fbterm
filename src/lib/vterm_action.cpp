@@ -540,6 +540,11 @@ void VTerm::set_display_attr()
 				n += 2;
 				if (param[n] > 255) break;
 				color = param[n];
+			} else if (n < npar && param[n+1] == 2) {
+				if (n + 4 > npar) return;
+				n += 4;
+				if (param[n-2] > 255 || param[n-1] > 255 || param[n] > 255) break;
+				color = 0x1000000u | (param[n-2] << 16) | (param[n-1] << 8) | param[n];
 			} else break;
 			if (fg) char_attr.fcolor = color;
 			else char_attr.bcolor = color;
@@ -789,11 +794,11 @@ void VTerm::fbterm_specific()
 {
 	switch (param[0]) {
 	case 1:
-		if (npar == 1) char_attr.fcolor = param[1];
+		if (npar == 1 && param[1] < 256) char_attr.fcolor = param[1];
 		break;
 
 	case 2:
-		if (npar == 1) char_attr.bcolor = param[1];
+		if (npar == 1 && param[1] < 256) char_attr.bcolor = param[1];
 		break;
 
 	case 3:

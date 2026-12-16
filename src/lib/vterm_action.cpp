@@ -399,7 +399,13 @@ void VTerm::keypad_application()
 
 void VTerm::enable_mode(bool enable)
 {
-	switch (param[0] + 1000 * q_mode) {
+	for (u16 i = 0; i <= npar; ++i) apply_mode(param[i], enable);
+}
+
+void VTerm::apply_mode(u16 number, bool enable)
+{
+	// Keep private DEC modes distinct from ordinary CSI modes.
+	switch (number + (q_mode ? 0x10000 : 0)) {
 	case 3:
 		mode_flags.display_ctrl = enable;
 		break;
@@ -410,38 +416,48 @@ void VTerm::enable_mode(bool enable)
 		mode_flags.crlf = enable;
 		modeChanged(CRWithLF);
 		break;
-	case 1001 :
+	case 0x10000 + 1:
 		mode_flags.cursorkey_esco = enable;
 		modeChanged(CursorKeyEscO);
 		break;
-	case 1003 :
+	case 0x10000 + 3:
 		mode_flags.col_132 = enable;
 		break;
-	case 1005 :
+	case 0x10000 + 5:
 		mode_flags.inverse_screen = enable;
 		for (u16 i = 0; i < height; i++) {
 			changed_line(i, 0, width - 1);
 		}
 		break;
-	case 1006 :
+	case 0x10000 + 6:
 		mode_flags.cursor_relative = enable;
 		break;
-	case 1007 :
+	case 0x10000 + 7:
 		mode_flags.auto_wrap = enable;
 		break;
-	case 1008 :
+	case 0x10000 + 8:
 		mode_flags.autorepeat_key = enable;
 		modeChanged(AutoRepeatKey);
 		break;
-	case 1009 :
+	case 0x10000 + 9:
+		if (!enable && mode_flags.mouse_report != MouseX10) break;
+		mode_flags.mouse_motion = 0;
 		mode_flags.mouse_report = (enable ? MouseX10 : MouseNone);
 		modeChanged(MouseReport);
 		break;
-	case 1025 :
+	case 0x10000 + 25:
 		mode_flags.cursor_visible = enable;
 		modeChanged(CursorVisible);
 		break;
-	case 2000 :
+	case 0x10000 + 1006:
+		mode_flags.mouse_sgr = enable;
+		break;
+	case 0x10000 + 1002:
+	case 0x10000 + 1003:
+	case 0x10000 + 1000:
+		if (!enable && (mode_flags.mouse_report != MouseX11 ||
+		                mode_flags.mouse_motion != number - 1000)) break;
+		mode_flags.mouse_motion = enable ? number - 1000 : 0;
 		mode_flags.mouse_report = (enable ? MouseX11 : MouseNone);
 		modeChanged(MouseReport);
 		break;

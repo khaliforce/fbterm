@@ -133,7 +133,7 @@ void Mouse::readyRead(s8 *buf, u32 len)
 		if (newy < 0) newy = 0;
 		if (newx >= maxx) newx = maxx - 1;
 		if (newy >= maxy) newy = maxy - 1;
-		if (newx == x && newy == y && !(buttons & MouseButtonMask)) continue;
+		if (type == Move && newx == x && newy == y) continue;
 
 		shell->mouseInput(newx, newy, type, buttons);
 		x = newx;

@@ -300,6 +300,15 @@ void VTerm::input(const u8 *buf, u32 count)
 		count--;
 		rescan = 0;
 
+		if (esc_state == ESnonstd && !palette_mode && consume_osc(c)) continue;
+
+		// Accept a standalone C1 OSC, never a continuation of UTF-8 text.
+		if (esc_state == ESnormal && c == 0x9d && utf8 && !utf8_count && !mode_flags.display_ctrl) {
+			begin_osc();
+			esc_state = ESnonstd;
+			continue;
+		}
+
 		/* Do no translation at all in control states */
 		if (esc_state != ESnormal) {
 			tc = c;

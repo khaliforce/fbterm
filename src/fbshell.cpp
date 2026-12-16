@@ -507,6 +507,12 @@ void FbShell::modeChanged(ModeType type)
 	}
 }
 
+u32 FbShell::paletteRgb(u8 index) const
+{
+	const Color &color = (mPaletteChanged ? mPalette : defaultPalette)[index];
+	return (color.red << 16) | (color.green << 8) | color.blue;
+}
+
 void FbShell::request(RequestType type,  u32 val)
 {
 	bool active = (manager->activeShell() == this);

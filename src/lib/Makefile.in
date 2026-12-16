@@ -171,6 +171,8 @@ top_srcdir = @top_srcdir@
 noinst_LIBRARIES = libshell.a
 libshell_a_SOURCES = io.cpp io.h shell.cpp shell.h vterm_action.cpp vterm.cpp vterm_states.cpp vterm.h type.h instance.h wcwidth.cpp charsetmap.cpp
 libshell_a_CXXFLAGS = -fno-exceptions -fno-rtti
+EXTRA_DIST = osc_test.cpp
+CLEANFILES = osc_test
 all: all-am
 
 .SUFFIXES:
@@ -421,7 +423,7 @@ distdir: $(DISTFILES)
 	    || exit 1; \
 	  fi; \
 	done
-check-am: all-am
+check-am: all-am check-local
 check: check-am
 all-am: Makefile $(LIBRARIES)
 installdirs:
@@ -442,6 +444,7 @@ install-strip:
 mostlyclean-generic:
 
 clean-generic:
+	-test -z "$(CLEANFILES)" || rm -f $(CLEANFILES)
 
 distclean-generic:
 	-test -z "$(CONFIG_CLEAN_FILES)" || rm -f $(CONFIG_CLEAN_FILES)
@@ -538,3 +541,9 @@ uninstall-am:
 # Tell versions [3.59,3.63) of GNU make to not export all variables.
 # Otherwise a system limit (for SysV at least) may be exceeded.
 .NOEXPORT:
+
+.PHONY: check-local
+
+check-local: libshell.a
+	$(CXXCOMPILE) $(libshell_a_CXXFLAGS) $(LDFLAGS) -o osc_test $(srcdir)/osc_test.cpp libshell.a $(LIBS)
+	./osc_test

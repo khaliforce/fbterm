@@ -93,6 +93,7 @@ protected:
 	virtual void drawChars(CharAttr attr, u16 x, u16 y, u16 w, u16 num, u16 *chars, bool *dws) = 0;
 	virtual bool moveChars(u16 sx, u16 sy, u16 dx, u16 dy, u16 w, u16 h) { return false; }
 	virtual void drawCursor(CharAttr attr, u16 x, u16 y, u16 c) {}
+	virtual u32 paletteRgb(u8 index) const = 0;
 	virtual void sendBack(const s8 *data) {}
 	virtual void modeChanged(ModeType type) {}
 	virtual void historyChanged(u32 cur, u32 total) {}
@@ -167,6 +168,10 @@ private:
 	u32 translate_char(u32);
 	void set_cursor_type();
 	void linux_specific();
+	void begin_osc();
+	bool consume_osc(u8 c);
+	void finish_osc(bool bel);
+	void report_color(u32 command, u32 color, bool bel);
 	void begin_set_palette();
 	void set_palette();
 	void reset_palette();
@@ -265,7 +270,10 @@ private:
 	// action parameters
 	#define NPAR 16
 	u16 npar, param[NPAR];
-	bool q_mode, palette_mode;
+	bool q_mode, palette_mode, osc_escape;
+	// Only retain a possible color query. Discard longer payloads in place.
+	char osc_query[8];
+	u8 osc_length, osc_utf8_left;
 
 	//history
 	static u16 history_lines;

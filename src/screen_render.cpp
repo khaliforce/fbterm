@@ -22,6 +22,7 @@
 #include <string.h>
 #include "screen.h"
 #include "fbconfig.h"
+#include "pixel.h"
 
 #define writeb(addr, val) (*(volatile u8 *)(addr) = (val))
 #define writew(addr, val) (*(volatile u16 *)(addr) = (val))
@@ -109,9 +110,14 @@ void Screen::endFillDraw()
 	if (bgimage_mem) delete[] bgimage_mem;
 }
 
-void Screen::fillX(u32 x, u32 y, u32 w, u8 color)
+static inline u32 packedColor(u32 c, u32 bits)
 {
-	u32 c = fillColors[color];
+	return c < NR_COLORS ? fillColors[c] : packRgb(c, bits);
+}
+
+void Screen::fillX(u32 x, u32 y, u32 w, u32 color)
+{
+	u32 c = packedColor(color, mBitsPerPixel);
 	u8 *dst = mVMemBase + y * mBytesPerLine + x * bytes_per_pixel;
 
 	// get better performance if write-combining not enabled for video memory
@@ -129,7 +135,7 @@ void Screen::fillX(u32 x, u32 y, u32 w, u8 color)
 	}
 }
 
-void Screen::fillXBg(u32 x, u32 y, u32 w, u8 color)
+void Screen::fillXBg(u32 x, u32 y, u32 w, u32 color)
 {
 	if (color == bgcolor) {
 		u32 offset = y * mBytesPerLine + x * bytes_per_pixel;
@@ -139,18 +145,18 @@ void Screen::fillXBg(u32 x, u32 y, u32 w, u8 color)
 	}
 }
 
-void Screen::draw8(u32 x, u32 y, u32 w, u8 fc, u8 bc, u8 *pixmap)
+void Screen::draw8(u32 x, u32 y, u32 w, u32 fc, u32 bc, u8 *pixmap)
 {
 	bool isfg;
 	u8 *dst = mVMemBase + y * mBytesPerLine + x * bytes_per_pixel;
 
 	for (; w--; pixmap++, dst++) {
 		isfg = (*pixmap & 0x80);
-		writeb(dst, fillColors[isfg ? fc : bc]);
+		writeb(dst, packedColor(isfg ? fc : bc, 8));
 	}
 }
 
-void Screen::draw8Bg(u32 x, u32 y, u32 w, u8 fc, u8 bc, u8 *pixmap)
+void Screen::draw8Bg(u32 x, u32 y, u32 w, u32 fc, u32 bc, u8 *pixmap)
 {
 	if (bc != bgcolor) {
 		draw8(x, y, w, fc, bc, pixmap);
@@ -164,13 +170,13 @@ void Screen::draw8Bg(u32 x, u32 y, u32 w, u8 fc, u8 bc, u8 *pixmap)
 
 	for (; w--; pixmap++, dst++, bgimg++) {
 		isfg = (*pixmap & 0x80);
-		writeb(dst, isfg ? fillColors[fc] : (*bgimg));
+		writeb(dst, isfg ? packedColor(fc, 8) : (*bgimg));
 	}
 }
 
 #define drawX(bits, lred, lgreen, lblue, type, fbwrite) \
  \
-void Screen::draw##bits(u32 x, u32 y, u32 w, u8 fc, u8 bc, u8 *pixmap) \
+void Screen::draw##bits(u32 x, u32 y, u32 w, u32 fc, u32 bc, u8 *pixmap) \
 { \
 	u8 red, green, blue; \
 	u8 pixel; \
@@ -180,12 +186,12 @@ void Screen::draw##bits(u32 x, u32 y, u32 w, u8 fc, u8 bc, u8 *pixmap) \
 	for (; w--; pixmap++, dst++) { \
 		pixel = *pixmap; \
  \
-		if (!pixel) fbwrite(dst, fillColors[bc]); \
-		else if (pixel == 0xff) fbwrite(dst, fillColors[fc]); \
+		if (!pixel) fbwrite(dst, packedColor(bc, bits)); \
+		else if (pixel == 0xff) fbwrite(dst, packedColor(fc, bits)); \
 		else { \
-			red = mPalette[bc].red + (((mPalette[fc].red - mPalette[bc].red) * pixel) >> 8); \
-			green = mPalette[bc].green + (((mPalette[fc].green - mPalette[bc].green) * pixel) >> 8); \
-			blue = mPalette[bc].blue + (((mPalette[fc].blue - mPalette[bc].blue) * pixel) >> 8); \
+			red = rgbValue(mPalette, bc).red + (((rgbValue(mPalette, fc).red - rgbValue(mPalette, bc).red) * pixel) >> 8); \
+			green = rgbValue(mPalette, bc).green + (((rgbValue(mPalette, fc).green - rgbValue(mPalette, bc).green) * pixel) >> 8); \
+			blue = rgbValue(mPalette, bc).blue + (((rgbValue(mPalette, fc).blue - rgbValue(mPalette, bc).blue) * pixel) >> 8); \
  \
 			color = ((red >> (8 - lred) << (lgreen + lblue)) | (green >> (8 - lgreen) << lblue) | (blue >> (8 - lblue))); \
 			fbwrite(dst, color); \
@@ -199,7 +205,7 @@ drawX(32, 8, 8, 8, u32, writel)
 
 #define drawXBg(bits, lred, lgreen, lblue, type, fbwrite) \
  \
-void Screen::draw##bits##Bg(u32 x, u32 y, u32 w, u8 fc, u8 bc, u8 *pixmap) \
+void Screen::draw##bits##Bg(u32 x, u32 y, u32 w, u32 fc, u32 bc, u8 *pixmap) \
 { \
 	if (bc != bgcolor) { \
 		draw##bits(x, y, w, fc, bc, pixmap); \
@@ -219,7 +225,7 @@ void Screen::draw##bits##Bg(u32 x, u32 y, u32 w, u8 fc, u8 bc, u8 *pixmap) \
 		pixel = *pixmap; \
  \
 		if (!pixel) fbwrite(dst, *bgimg); \
-		else if (pixel == 0xff) fbwrite(dst, fillColors[fc]); \
+		else if (pixel == 0xff) fbwrite(dst, packedColor(fc, bits)); \
 		else { \
 			color = *bgimg; \
  \
@@ -227,9 +233,9 @@ void Screen::draw##bits##Bg(u32 x, u32 y, u32 w, u8 fc, u8 bc, u8 *pixmap) \
 			greenbg = ((color >> lblue) & ((1 << lgreen) - 1)) << (8 - lgreen); \
 			bluebg = (color & ((1 << lblue) - 1)) << (8 - lblue); \
  \
-			red = redbg + (((mPalette[fc].red - redbg) * pixel) >> 8); \
-			green = greenbg + (((mPalette[fc].green - greenbg) * pixel) >> 8); \
-			blue = bluebg + (((mPalette[fc].blue - bluebg) * pixel) >> 8); \
+			red = redbg + (((rgbValue(mPalette, fc).red - redbg) * pixel) >> 8); \
+			green = greenbg + (((rgbValue(mPalette, fc).green - greenbg) * pixel) >> 8); \
+			blue = bluebg + (((rgbValue(mPalette, fc).blue - bluebg) * pixel) >> 8); \
  \
 			color = ((red >> (8 - lred) << (lgreen + lblue)) | (green >> (8 - lgreen) << lblue) | (blue >> (8 - lblue))); \
 			fbwrite(dst, color); \

@@ -34,7 +34,7 @@ private:
 
 	virtual void setupOffset();
 	virtual void setupPalette(bool restore);
-	virtual void switchVc(bool enter);
+	virtual bool switchVc(bool enter);
 	virtual const s8 *drvId();
 
 	void initScrollType();

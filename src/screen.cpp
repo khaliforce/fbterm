@@ -134,13 +134,14 @@ void Screen::showInfo(bool verbose)
 		drvId(), mWidth, mHeight, mBitsPerPixel, scrollstr[mScrollType]);
 }
 
-void Screen::switchVc(bool enter)
+bool Screen::switchVc(bool enter)
 {
 	mOffsetCur = 0;
 	setupOffset();
 
 	setupPalette(!enter);
 	if (enter && mPalette) eraseMargin(true, mRows);
+	return true;
 }
 
 bool Screen::move(u16 scol, u16 srow, u16 dcol, u16 drow, u16 w, u16 h)
@@ -197,7 +198,7 @@ void Screen::eraseMargin(bool top, u16 h)
 	}
 }
 
-void Screen::drawText(u32 x, u32 y, u8 fc, u8 bc, u16 num, u16 *text, bool *dw)
+void Screen::drawText(u32 x, u32 y, u32 fc, u32 bc, u16 num, u16 *text, bool *dw)
 {
 	u32 startx, fw = FW(1);
 
@@ -240,7 +241,7 @@ void Screen::drawText(u32 x, u32 y, u8 fc, u8 bc, u16 num, u16 *text, bool *dw)
 	}
 }
 
-void Screen::drawGlyphs(u32 x, u32 y, u8 fc, u8 bc, u16 num, u16 *text, bool *dw)
+void Screen::drawGlyphs(u32 x, u32 y, u32 fc, u32 bc, u16 num, u16 *text, bool *dw)
 {
 	for (; num--; text++, dw++) {
 		drawGlyph(x, y, fc, bc, *text, *dw);
@@ -254,7 +255,7 @@ void Screen::adjustOffset(u32 &x, u32 &y)
 	else y += mOffsetCur;
 }
 
-void Screen::fillRect(u32 x, u32 y, u32 w, u32 h, u8 color)
+void Screen::fillRect(u32 x, u32 y, u32 w, u32 h, u32 color)
 {
 	if (x >= mWidth || y >= mHeight || !w || !h) return;
 	if (x + w > mWidth) w = mWidth - x;
@@ -269,7 +270,7 @@ void Screen::fillRect(u32 x, u32 y, u32 w, u32 h, u8 color)
 	}
 }
 
-void Screen::drawGlyph(u32 x, u32 y, u8 fc, u8 bc, u16 code, bool dw)
+void Screen::drawGlyph(u32 x, u32 y, u32 fc, u32 bc, u16 code, bool dw)
 {
 	if (x >= mWidth || y >= mHeight) return;
 

@@ -164,11 +164,12 @@ void FbTerm::run()
 {
 	if (!mInit) return;
 
+	mRun = true;
 	if (isActiveTerm()) processSignal(SIGUSR2);
+	if (!mRun) return;
 
 	FbShellManager::instance()->createShell();
 
-	mRun = true;
 	FbIoDispatcher *io = (FbIoDispatcher*)IoDispatcher::instance();
 	while (mRun) {
 		io->poll();
@@ -203,7 +204,12 @@ void FbTerm::processSignal(u32 signo)
 	case SIGUSR2:
 		Mouse::instance()->switchVc(true);
 		TtyInput::instance()->switchVc(true);
-		Screen::instance()->switchVc(true);
+		if (!Screen::instance()->switchVc(true)) {
+			TtyInput::instance()->switchVc(false);
+			Mouse::instance()->switchVc(false);
+			exit();
+			return;
+		}
 		FbShellManager::instance()->switchVc(true);
 		break;
 

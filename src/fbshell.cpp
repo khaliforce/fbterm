@@ -440,7 +440,7 @@ void FbShell::updateCursor()
 
 		CharAttr attr = mCursor.attr;
 		if (mCursor.showed) {
-			u8 temp = attr.fcolor;
+			u32 temp = attr.fcolor;
 			attr.fcolor = attr.bcolor;
 			attr.bcolor = temp;
 		}
@@ -702,15 +702,15 @@ void FbShell::expose(u16 x, u16 y, u16 w, u16 h)
 
 void FbShell::adjustCharAttr(CharAttr &attr)
 {
-	if (attr.italic) attr.fcolor = 2; // green
-	else if (attr.underline) attr.fcolor = 6; // cyan
-	else if (attr.intensity == 0) attr.fcolor = 8; // gray
+	if (attr.fcolor < 8 && attr.italic) attr.fcolor = 2; // green
+	else if (attr.fcolor < 8 && attr.underline) attr.fcolor = 6; // cyan
+	else if (attr.fcolor < 8 && attr.intensity == 0) attr.fcolor = 8; // gray
 
 	if (attr.blink && attr.bcolor < 8) attr.bcolor ^= 8;
 	if (attr.intensity == 2 && attr.fcolor < 8) attr.fcolor ^= 8;
 
 	if (attr.reverse) {
-		u16 temp = attr.bcolor;
+		u32 temp = attr.bcolor;
 		attr.bcolor = attr.fcolor;
 		attr.fcolor = temp;
 

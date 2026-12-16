@@ -28,7 +28,7 @@ private:
 	friend class Screen;
 	static FbDev *initFbDev();
 
-	FbDev();
+	explicit FbDev(u8 *memory);
 	~FbDev();
 
 	virtual void setupOffset();

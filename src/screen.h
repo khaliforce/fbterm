@@ -45,8 +45,8 @@ public :
 	void rotateRect(u32 &x, u32 &y, u32 &w, u32 &h);
 	void rotatePoint(u32 w, u32 h, u32 &x, u32 &y);
 
-	void drawText(u32 x, u32 y, u8 fc, u8 bc, u16 num, u16 *text, bool *dw);
-	void fillRect(u32 x, u32 y, u32 w, u32 h, u8 color);
+	void drawText(u32 x, u32 y, u32 fc, u32 bc, u16 num, u16 *text, bool *dw);
+	void fillRect(u32 x, u32 y, u32 w, u32 h, u32 color);
 
 	bool move(u16 scol, u16 srow, u16 dcol, u16 drow, u16 w, u16 h);
 	void setPalette(const Color *palette);
@@ -54,7 +54,7 @@ public :
 	void enableScroll(bool enable) { mScrollEnable = enable; }
 
 	void showInfo(bool verbose);
-	virtual void switchVc(bool enter);
+	virtual bool switchVc(bool enter);
 
 protected:
 	u32 mWidth, mHeight;
@@ -77,26 +77,26 @@ private:
 	virtual const s8 *drvId() = 0;
 
 	void eraseMargin(bool top, u16 h);
-	void drawGlyphs(u32 x, u32 y, u8 fc, u8 bc, u16 num, u16 *text, bool *dw);
-	void drawGlyph(u32 x, u32 y, u8 fc, u8 bc, u16 code, bool dw);
+	void drawGlyphs(u32 x, u32 y, u32 fc, u32 bc, u16 num, u16 *text, bool *dw);
+	void drawGlyph(u32 x, u32 y, u32 fc, u32 bc, u16 code, bool dw);
 	void adjustOffset(u32 &x, u32 &y);
 
 	void initFillDraw();
 	void endFillDraw();
 
-	void fillX(u32 x, u32 y, u32 w, u8 color);
-	void fillXBg(u32 x, u32 y, u32 w, u8 color);
-	void draw8(u32 x, u32 y, u32 w, u8 fc, u8 bc, u8 *pixmap);
-	void draw15(u32 x, u32 y, u32 w, u8 fc, u8 bc, u8 *pixmap);
-	void draw16(u32 x, u32 y, u32 w, u8 fc, u8 bc, u8 *pixmap);
-	void draw32(u32 x, u32 y, u32 w, u8 fc, u8 bc, u8 *pixmap);
-	void draw8Bg(u32 x, u32 y, u32 w, u8 fc, u8 bc, u8 *pixmap);
-	void draw15Bg(u32 x, u32 y, u32 w, u8 fc, u8 bc, u8 *pixmap);
-	void draw16Bg(u32 x, u32 y, u32 w, u8 fc, u8 bc, u8 *pixmap);
-	void draw32Bg(u32 x, u32 y, u32 w, u8 fc, u8 bc, u8 *pixmap);
+	void fillX(u32 x, u32 y, u32 w, u32 color);
+	void fillXBg(u32 x, u32 y, u32 w, u32 color);
+	void draw8(u32 x, u32 y, u32 w, u32 fc, u32 bc, u8 *pixmap);
+	void draw15(u32 x, u32 y, u32 w, u32 fc, u32 bc, u8 *pixmap);
+	void draw16(u32 x, u32 y, u32 w, u32 fc, u32 bc, u8 *pixmap);
+	void draw32(u32 x, u32 y, u32 w, u32 fc, u32 bc, u8 *pixmap);
+	void draw8Bg(u32 x, u32 y, u32 w, u32 fc, u32 bc, u8 *pixmap);
+	void draw15Bg(u32 x, u32 y, u32 w, u32 fc, u32 bc, u8 *pixmap);
+	void draw16Bg(u32 x, u32 y, u32 w, u32 fc, u32 bc, u8 *pixmap);
+	void draw32Bg(u32 x, u32 y, u32 w, u32 fc, u32 bc, u8 *pixmap);
 
-	typedef void (Screen::*fillFun)(u32 x, u32 y, u32 w, u8 color);
-	typedef void (Screen::*drawFun)(u32 x, u32 y, u32 w, u8 fc, u8 bc, u8 *pixmap);
+	typedef void (Screen::*fillFun)(u32 x, u32 y, u32 w, u32 color);
+	typedef void (Screen::*drawFun)(u32 x, u32 y, u32 w, u32 fc, u32 bc, u8 *pixmap);
 
 	fillFun fill;
 	drawFun draw;

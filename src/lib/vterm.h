@@ -80,6 +80,8 @@ public:
 	u16 h() { return height; }
 	void historyDisplay(bool absolute, s32 num);
 	u16 mode(ModeType type);
+	bool mouseSgr() const { return mode_flags.mouse_sgr; }
+	u16 mouseMotion() const { return mode_flags.mouse_motion; }
 	void resize(u16 w, u16 h);
 	void input(const u8 *buf, u32 count);
 	void expose(u16 x, u16 y, u16 w, u16 h);
@@ -158,6 +160,7 @@ private:
 	void set_mode();
 	void clear_mode();
 	void enable_mode(bool);
+	void apply_mode(u16 number, bool enable);
 	void set_display_attr();
 	void set_utf8();
 	void clear_utf8();
@@ -258,6 +261,8 @@ private:
 		u16 autorepeat_key : 1;
 		u16 cursorkey_esco : 1;
 		u16 mouse_report : 2;
+		u16 mouse_sgr : 1;
+		u16 mouse_motion : 2;
 		u16 cursor_shape : 3;
 	} mode_flags;
 

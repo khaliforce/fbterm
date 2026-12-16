@@ -145,46 +145,50 @@ void Shell::mouseInput(u16 x, u16 y, s32 type, s32 buttons)
 	s32 modifies = buttons & ModifyButtonMask;
 	u16 rtype = mode(MouseReport);
 
-	if (btn && rtype != Wheel && (rtype == MouseNone || (modifies & ShiftButton))) {
-		textSelect(x, y, type, btn);
+	// Shift bypasses reporting for local selection.
+	if (rtype == MouseNone || (modifies & ShiftButton)) {
+		if (btn && type != Wheel) textSelect(x, y, type, btn);
 		return;
 	}
 
-	if (rtype == MouseNone) return;
-
-	s32 val = -1;
+	bool sgr = rtype == MouseX11 && mouseSgr();
+	int code = (btn & LeftButton) ? 0 : (btn & MidButton) ? 1 : (btn & RightButton) ? 2 : 3;
+	if (rtype == MouseX10 && type != Press && type != DblClick) return;
 
 	switch (type) {
 	case Press:
 	case DblClick:
-		if (btn & LeftButton) val = 0;
-		else if (btn & MidButton) val = 1;
-		else if (btn & RightButton) val = 2;
+		if (code == 3) return;
 		break;
 	case Release:
-		if (rtype == MouseX11) val = 3;
+		if (!sgr) code = 3;
+		else if (code == 3) return;
+		break;
+	case Move:
+		if (!mouseMotion() || (code == 3 && mouseMotion() != 3)) return;
+		code |= 32;
 		break;
 	case Wheel:
-		if (rtype == MouseX11) {
-			val = 64;
-			if (btn & WheelDown) val |= 1;
-		}
+		code = (btn & WheelDown) ? 65 : 64;
 		break;
 	default:
-		break;
+		return;
 	}
 
-	if (rtype == MouseX11 && val != -1) {
-		if (modifies & ShiftButton)	val |= 4;
-		if (modifies & AltButton) val |= 8;
-		if (modifies & ControlButton) val |= 16;
+	if (rtype == MouseX11) {
+		if (modifies & AltButton) code |= 8;
+		if (modifies & ControlButton) code |= 16;
 	}
 
-	if (val != -1) {
-		s8 buf[8];
-		snprintf(buf, sizeof(buf), "\e[M%c%c%c", ' ' + val, ' ' + x + 1, ' ' + y + 1);
-		sendBack(buf);
+	s8 report[48];
+	if (sgr) {
+		snprintf(report, sizeof(report), "\033[<%d;%d;%d%c", code, x + 1, y + 1, type == Release ? 'm' : 'M');
+	} else {
+		// Classic reports use a single byte per coordinate, offset by 33.
+		if (x > 222 || y > 222) return;
+		snprintf(report, sizeof(report), "\033[M%c%c%c", 32 + code, 33 + x, 33 + y);
 	}
+	sendBack(report);
 }
 
 void Shell::textSelect(u16 x, u16 y, s32 type, s32 btn)

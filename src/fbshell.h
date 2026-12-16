@@ -44,6 +44,7 @@ private:
 	virtual bool moveChars(u16 sx, u16 sy, u16 dx, u16 dy, u16 w, u16 h);
 	virtual void drawCursor(CharAttr attr, u16 x, u16 y, u16 c);
 	virtual void modeChanged(ModeType type);
+	virtual u32 paletteRgb(u8 index) const;
 	virtual void request(RequestType type, u32 val = 0);
 
 	virtual void initShellProcess();

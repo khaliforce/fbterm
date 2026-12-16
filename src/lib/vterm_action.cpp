@@ -646,6 +646,88 @@ void VTerm::linux_specific()
 	}
 }
 
+void VTerm::begin_osc()
+{
+	clear_param();
+	osc_length = osc_utf8_left = 0;
+	osc_escape = false;
+}
+
+bool VTerm::consume_osc(u8 c)
+{
+	if (osc_escape) {
+		// ESC may introduce ST or interrupt OSC with a new sequence.
+		if (c != '\\') {
+			esc_state = ESesc;
+			return false;
+		}
+		finish_osc(false);
+		esc_state = ESnormal;
+		return true;
+	}
+
+	// Keep the Linux console's fixed-length ESC ] P and ESC ] R commands.
+	if (!osc_length && (c == 'P' || c == 'R')) return false;
+
+	if (osc_utf8_left && (c & 0xc0) == 0x80) {
+		--osc_utf8_left;
+		return true;
+	}
+	osc_utf8_left = 0;
+	switch (c) {
+	case 7: case 0x9c:
+		finish_osc(c == 7);
+		esc_state = ESnormal;
+		return true;
+	case 0x1b:
+		osc_escape = true;
+		return true;
+	case 0x18: case 0x1a:
+		esc_state = ESnormal;
+		return true;
+	case '\r': case '\n':
+		esc_state = ESnormal;
+		return false;
+	default:
+		if (utf8 && c >= 0xc2 && c <= 0xf4)
+			osc_utf8_left = c < 0xe0 ? 1 : c < 0xf0 ? 2 : 3;
+		if (osc_length < sizeof(osc_query)) osc_query[osc_length++] = c;
+		return true;
+	}
+}
+
+void VTerm::finish_osc(bool bel)
+{
+	if (osc_length >= sizeof(osc_query)) return;
+	osc_query[osc_length] = 0;
+	if (strlen(osc_query) != osc_length) return;
+
+	if (!strcmp(osc_query, "10;?")) report_color(10, cur_fcolor, bel);
+	else if (!strcmp(osc_query, "11;?")) report_color(11, cur_bcolor, bel);
+	else if (!strcmp(osc_query, "10;?;?")) {
+		report_color(10, cur_fcolor, bel);
+		report_color(11, cur_bcolor, bel);
+	} else if (!strncmp(osc_query, "4;", 2)) {
+		u32 index = 0;
+		const char *p = osc_query + 2;
+		if (*p < '0' || *p > '9') return;
+		while (*p >= '0' && *p <= '9') index = index * 10 + (*p++ - '0');
+		if (index < 256 && !strcmp(p, ";?")) report_color(4, index, bel);
+	}
+}
+
+void VTerm::report_color(u32 command, u32 color, bool bel)
+{
+	u32 rgb = color < 256 ? paletteRgb(color) : color;
+	char prefix[12], reply[48];
+	if (command == 4) snprintf(prefix, sizeof(prefix), "4;%u", color);
+	else snprintf(prefix, sizeof(prefix), "%u", command);
+	snprintf(reply, sizeof(reply), "\033]%s;rgb:%04x/%04x/%04x%s", prefix,
+		((rgb >> 16) & 255) * 257, ((rgb >> 8) & 255) * 257, (rgb & 255) * 257,
+		bel ? "\007" : "\033\\");
+	sendBack(reply);
+}
+
 void VTerm::begin_set_palette()
 {
 	if (palette_mode || npar) esc_state = ESnormal;

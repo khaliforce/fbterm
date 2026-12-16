@@ -50,7 +50,7 @@ const VTerm::Sequence VTerm::escape_sequences[] = {
 
 	// ESesc
 	{ '[', &VTerm::clear_param,	ESsquare },
-	{ ']', &VTerm::clear_param,	ESnonstd },
+	{ ']', &VTerm::begin_osc,	ESnonstd },
 	{ '%', 0,	ESpercent },
 	{ '#', 0,	EShash },
 	{ '(', &VTerm::current_is_g0,	EScharset },

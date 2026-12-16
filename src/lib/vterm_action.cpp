@@ -519,10 +519,32 @@ void VTerm::set_display_attr()
 		case 30 ... 37:
 			char_attr.fcolor = param[n] % 10;
 			break;
-		case 38:
-			char_attr.fcolor = cur_fcolor;
-			char_attr.underline = true;
+		case 90 ... 97:
+			char_attr.fcolor = param[n] - 90 + 8;
 			break;
+		case 100 ... 107:
+			char_attr.bcolor = param[n] - 100 + 8;
+			break;
+		case 38:
+		case 48: {
+			bool fg = param[n] == 38;
+			// Legacy Linux SGR 38 selects the default foreground and underline.
+			if (fg && (n == npar || (param[n+1] != 5 && param[n+1] != 2))) {
+				char_attr.fcolor = cur_fcolor;
+				char_attr.underline = true;
+				break;
+			}
+			u32 color;
+			if (n < npar && param[n+1] == 5) {
+				if (n + 2 > npar) return;
+				n += 2;
+				if (param[n] > 255) break;
+				color = param[n];
+			} else break;
+			if (fg) char_attr.fcolor = color;
+			else char_attr.bcolor = color;
+			break;
+		}
 		case 39:
 			char_attr.fcolor = cur_fcolor;
 			char_attr.underline = false;

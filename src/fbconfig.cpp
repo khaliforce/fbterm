@@ -207,6 +207,10 @@ void Config::checkConfigFile(const s8 *name)
 		"\n"
 		"# treat ambiguous width characters as wide\n"
 		"#ambiguous-wide=yes\n"
+		"\n"
+		"# External input methods: send Ctrl+Space and keep console shortcuts\n"
+		"#hangul-ctrl-space=yes\n"
+		"#right-alt-ctrl-space=yes\n"
 		;
 
 	struct stat cstat;
@@ -236,6 +240,8 @@ bool Config::parseArgs(s32 argc, s8 **argv)
 		{ "cursor-interval", required_argument, 0, 1 },
 		{ "font-width", required_argument, 0, 2 },
 		{ "font-height", required_argument, 0, 4 },
+		{ "hangul-ctrl-space", no_argument, 0, 5 },
+		{ "right-alt-ctrl-space", no_argument, 0, 6 },
 		{ "ambiguous-wide", no_argument, 0, 'a' },
 #ifdef ENABLE_VESA
 		{ "vesa-mode", required_argument, 0, 3 },
@@ -267,6 +273,8 @@ bool Config::parseArgs(s32 argc, s8 **argv)
 				"  -b, --color-background=NUM      specify background color\n"
 				"  -e, --text-encodings=TEXT       specify additional text encodings\n"
 				"  -r, --screen-rotate=NUM         specify orientation of screen display\n"
+				"      --hangul-ctrl-space         map Hangul to Ctrl+Space\n"
+				"      --right-alt-ctrl-space      map Right Alt to Ctrl+Space\n"
 				"  -a, --ambiguous-wide            treat ambiguous width characters as wide\n"
 				"  -i, --input-method=TEXT         specify input method program\n"
 				"      --cursor-shape=NUM          specify default cursor shape\n"

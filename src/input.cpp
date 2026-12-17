@@ -97,8 +97,46 @@ void TtyInput::switchVc(bool enter)
 	tcsetattr(STDIN_FILENO, TCSAFLUSH, &tm);
 }
 
+static void setupCtrlSpaceKeys(bool restore, const bool enabled[2])
+{
+	// Map Hangul and Right Alt to Ctrl+Space only on the active console.
+	static const u8 keys[] = {KEY_HANGEUL, KEY_RIGHTALT};
+	static u16 saved[2];
+	static bool changed[2] = {};
+	for (u32 i = 0; i < sizeof(keys); ++i) {
+		if (!enabled[i] || restore != changed[i]) continue;
+		kbentry entry = {0, keys[i], 0};
+		if (ioctl(STDIN_FILENO, KDGKBENT, &entry) < 0) {
+			keymapFailure = true;
+			continue;
+		}
+		if (!restore) {
+			saved[i] = entry.kb_value;
+			entry.kb_value = K(KT_LATIN, 0);
+		} else {
+			if (entry.kb_value != K(KT_LATIN, 0)) {
+				changed[i] = false;
+				continue;
+			}
+			entry.kb_value = saved[i];
+		}
+		if (ioctl(STDIN_FILENO, KDSKBENT, &entry) == 0)
+			changed[i] = !restore;
+		else keymapFailure = true;
+	}
+}
+
 void TtyInput::setupSysKey(bool restore)
 {
+	bool enabled[2] = {false, false};
+	Config::instance()->getOption("hangul-ctrl-space", enabled[0]);
+	Config::instance()->getOption("right-alt-ctrl-space", enabled[1]);
+	if (enabled[0] || enabled[1]) {
+		// External input methods need the console shortcuts left intact.
+		setupCtrlSpaceKeys(restore, enabled);
+		return;
+	}
+
 	#define T_SHIFT (1 << KG_SHIFT)
 	#define T_CTRL (1 << KG_CTRL)
 	#define T_CTRL_ALT ((1 << KG_CTRL) + (1 << KG_ALT))

@@ -58,6 +58,14 @@ specify additional text encodings
 \fB-a, --ambiguous-wide
 treat ambiguous width characters as wide
 .TP
+\fB\-\-hangul\-ctrl\-space\fR, \fB\-\-right\-alt\-ctrl\-space\fR
+Send Ctrl+Space (NUL) for the selected keys while the console is active.
+Enable either or both for an external input method such as uim-fep.
+With either option enabled, FbTerm leaves the other console bindings in place
+instead of installing its built-in keyboard shortcuts.
+Right Alt may otherwise be used as AltGr. Both options default to off.
+In ~/.fbtermrc use hangul\-ctrl\-space=yes or right\-alt\-ctrl\-space=yes.
+.TP
 \fB-r, --screen-rotate=\fR\fInum\fR
 specify the orientation of screen display
 .TP

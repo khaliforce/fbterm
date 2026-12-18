@@ -31,6 +31,8 @@ private:
 	explicit FbDev(u8 *memory);
 	~FbDev();
 
+	bool mNotifyI915;
+	virtual void flushDisplay();
 	virtual void setupOffset();
 	virtual void setupPalette(bool restore);
 	virtual const s8 *drvId();

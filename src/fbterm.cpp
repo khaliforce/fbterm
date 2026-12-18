@@ -172,6 +172,7 @@ void FbTerm::run()
 
 	FbIoDispatcher *io = (FbIoDispatcher*)IoDispatcher::instance();
 	while (mRun) {
+		if (FbShellManager::instance()->activeShell()) Screen::instance()->flush();
 		io->poll();
 #ifndef HAVE_SIGNALFD
 		pollSignal();

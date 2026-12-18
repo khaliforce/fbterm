@@ -54,6 +54,7 @@ public :
 	void enableScroll(bool enable) { mScrollEnable = enable; }
 
 	void showInfo(bool verbose);
+	void flush();
 	virtual bool switchVc(bool enter);
 
 protected:
@@ -72,6 +73,8 @@ protected:
 	const Color *mPalette;
 
 private:
+	bool mDirty;
+	virtual void flushDisplay() {}
 	virtual void setupOffset() {}
 	virtual void setupPalette(bool restore) {}
 	virtual const s8 *drvId() = 0;

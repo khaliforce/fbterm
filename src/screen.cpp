@@ -101,6 +101,7 @@ Screen::Screen()
 	mOffsetMax = 0;
 	mOffsetCur = 0;
 
+	mDirty = false;
 	mVMemBase = 0;
 	mPalette = 0;
 
@@ -132,6 +133,13 @@ void Screen::showInfo(bool verbose)
 	};
 	printf("[screen] driver: %s, mode: %dx%d-%dbpp, scrolling: %s\n",
 		drvId(), mWidth, mHeight, mBitsPerPixel, scrollstr[mScrollType]);
+}
+
+void Screen::flush()
+{
+	if (!mDirty) return;
+	flushDisplay();
+	mDirty = false;
 }
 
 bool Screen::switchVc(bool enter)
@@ -200,6 +208,7 @@ void Screen::eraseMargin(bool top, u16 h)
 
 void Screen::drawText(u32 x, u32 y, u32 fc, u32 bc, u16 num, u16 *text, bool *dw)
 {
+	mDirty = true;
 	u32 startx, fw = FW(1);
 
 	u16 startnum, *starttext;
@@ -261,6 +270,7 @@ void Screen::fillRect(u32 x, u32 y, u32 w, u32 h, u32 color)
 	if (x + w > mWidth) w = mWidth - x;
 	if (y + h > mHeight) h = mHeight - y;
 
+	mDirty = true;
 	rotateRect(x, y, w, h);
 	adjustOffset(x, y);
 

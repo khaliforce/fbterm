@@ -19,6 +19,8 @@
  */
 
 #include <stdlib.h>
+#include <errno.h>
+#include <string.h>
 #include <stdio.h>
 #include <unistd.h>
 #include <fcntl.h>
@@ -96,6 +98,7 @@ FbDev *FbDev::initFbDev()
 FbDev::FbDev(u8 *memory)
 {
 	mVMemBase = memory;
+	mNotifyI915 = !strncmp(finfo.id, "i915drmfb", sizeof(finfo.id));
 	mWidth = vinfo.xres;
 	mHeight = vinfo.yres;
 	mBitsPerPixel = vinfo.bits_per_pixel;
@@ -140,6 +143,22 @@ FbDev::~FbDev()
 const s8 *FbDev::drvId()
 {
 	return finfo.id;
+}
+
+void FbDev::flushDisplay()
+{
+	if (!mNotifyI915) return;
+
+	// i915 can keep scanning out compressed lines after mmap stores.
+	// A write through fbdev triggers its frontbuffer flush for the entire
+	// surface. Resubmit the first pixel once per batch without changing it.
+	u32 pixel;
+	memcpy(&pixel, mVMemBase, sizeof(pixel));
+	ssize_t written;
+	do {
+		written = pwrite(fbdev_fd, &pixel, sizeof(pixel), 0);
+	} while (written < 0 && errno == EINTR);
+	if (written != sizeof(pixel)) setupOffset();
 }
 
 void FbDev::setupOffset()

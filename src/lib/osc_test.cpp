@@ -40,6 +40,21 @@ private:
 int main()
 {
 	for (unsigned chunk = 1; chunk <= 32; ++chunk) {
+		// Herdr의 Ctrl+B 진입과 탭 전환에서 키보드 모드가 바뀐다.
+		Terminal keyboard;
+		keyboard.feed("A\033[sB\033[<1u\033[>31uC\033[<1u\033[>7u\033[<uD", chunk);
+		keyboard.feed("\033[?u\033[=8;3u\033[>u\033[6n", chunk);
+		CHECK(keyboard.reply == "\033[1;5R");
+		CHECK(keyboard.charCode(0, 0) == 'A' && keyboard.charCode(1, 0) == 'B');
+		CHECK(keyboard.charCode(2, 0) == 'C' && keyboard.charCode(3, 0) == 'D');
+		CHECK(keyboard.charCode(4, 0) == ' ');
+		keyboard.feed("\033[u한\033[>31\033[32mZ\033[<2\030X", chunk);
+		CHECK(keyboard.charCode(1, 0) == 0xd55c);
+		CHECK(keyboard.charCode(3, 0) == 'Z' && keyboard.charAttr(3, 0).fcolor == 2);
+		CHECK(keyboard.charCode(4, 0) == 'X');
+		keyboard.feed("\033[>31글\0337Z\033[?u\0338Q", chunk);
+		CHECK(keyboard.charCode(5, 0) == 0xae00 && keyboard.charCode(7, 0) == 'Q');
+
 		Terminal t;
 		t.feed("A\033]0;한글일한\007\033];title\033\\\033]ltext\007"
 		       "\033]8;;https://example.org\033\\B\033]8;;\033\\"

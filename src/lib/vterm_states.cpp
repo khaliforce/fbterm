@@ -69,6 +69,7 @@ const VTerm::Sequence VTerm::escape_sequences[] = {
 
 	// ESsquare
 	{ '[', 0,	ESfunckey },
+	{ '<' | ADDSAME(2), 0, ESprivateCSI },
 	{ '?', &VTerm::set_q_mode,	ESkeep },
 	{ '0' | ADDSAME(9), &VTerm::param_digit,	ESkeep },
 	{ ';', &VTerm::next_param,	ESkeep },

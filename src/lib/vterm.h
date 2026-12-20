@@ -194,7 +194,7 @@ private:
 	static bool init_ambiguous_wide();
 
 	typedef enum {
-		ESnormal = 0, ESesc, ESsquare, ESnonstd, ESpercent, EScharset, EShash, ESfunckey, ESkeep
+		ESnormal = 0, ESesc, ESsquare, ESnonstd, ESpercent, EScharset, EShash, ESfunckey, ESkeep, ESprivateCSI
 	} EscapeState;
 
 	EscapeState esc_state;

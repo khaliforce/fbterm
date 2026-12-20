@@ -109,6 +109,9 @@ void VTerm::save_cursor()
 
 void VTerm::restore_cursor()
 {
+	// 키보드 기능 질의(CSI ? u)는 커서 복원(CSI u, ESC 8)과 구분한다.
+	if (esc_state == ESsquare && q_mode) return;
+
 	g0_charset = s_g0_charset;
 	g1_charset = s_g1_charset;
 	g0_is_active = s_g0_is_active;

@@ -300,6 +300,13 @@ void VTerm::input(const u8 *buf, u32 count)
 		count--;
 		rescan = 0;
 
+		// 사설 CSI는 종료 문자까지 소비한다. 중단된 시퀀스 뒤의 UTF-8은 다시 해석한다.
+		if (esc_state == ESprivateCSI && c >= 0x20) {
+			if (c < 0x40 || c == 0x7f) continue;
+			esc_state = ESnormal;
+			if (c < 0x7f) continue;
+		}
+
 		if (esc_state == ESnonstd && !palette_mode && consume_osc(c)) continue;
 
 		// Accept a standalone C1 OSC, never a continuation of UTF-8 text.
@@ -481,7 +488,7 @@ void VTerm::do_control_char()
 	u8 index = (cur_char < MAX_CONTROL_CODE ? control_map[cur_char] : 0);
 	const Sequence *seq = control_sequences + index;
 
-	if (!index && esc_state != ESnormal && cur_char) {
+	if (!index && esc_state < ESkeep && esc_state != ESnormal && cur_char) {
 		seq = escape_sequences + (cur_char < MAX_ESCAPE_CODE ? escape_map[esc_state][cur_char] : 0);
 	}
 

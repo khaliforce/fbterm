@@ -109,9 +109,6 @@ void VTerm::save_cursor()
 
 void VTerm::restore_cursor()
 {
-	// 키보드 기능 질의(CSI ? u)는 커서 복원(CSI u, ESC 8)과 구분한다.
-	if (esc_state == ESsquare && q_mode) return;
-
 	g0_charset = s_g0_charset;
 	g1_charset = s_g1_charset;
 	g0_is_active = s_g0_is_active;
@@ -692,52 +689,55 @@ void VTerm::linux_specific()
 	}
 }
 
-void VTerm::begin_osc()
+void VTerm::begin_string()
 {
 	clear_param();
-	osc_length = osc_utf8_left = 0;
-	osc_escape = false;
+	osc_length = string_utf8_left = 0;
+	string_escape = false;
 }
 
-bool VTerm::consume_osc(u8 c)
+bool VTerm::consume_string(u8 c)
 {
-	if (osc_escape) {
-		// ESC may introduce ST or interrupt OSC with a new sequence.
+	const bool osc = esc_state == ESnonstd;
+	if (string_escape) {
+		// ESC는 문자열을 끝내거나 새 명령을 시작한다.
 		if (c != '\\') {
 			esc_state = ESesc;
 			return false;
 		}
-		finish_osc(false);
+		if (osc) finish_osc(false);
 		esc_state = ESnormal;
 		return true;
 	}
 
 	// Keep the Linux console's fixed-length ESC ] P and ESC ] R commands.
-	if (!osc_length && (c == 'P' || c == 'R')) return false;
+	if (osc && !osc_length && (c == 'P' || c == 'R')) return false;
 
-	if (osc_utf8_left && (c & 0xc0) == 0x80) {
-		--osc_utf8_left;
+	if (string_utf8_left && (c & 0xc0) == 0x80) {
+		--string_utf8_left;
 		return true;
 	}
-	osc_utf8_left = 0;
+	string_utf8_left = 0;
 	switch (c) {
 	case 7: case 0x9c:
-		finish_osc(c == 7);
+		if (!osc && c == 7) return true;
+		if (osc) finish_osc(c == 7);
 		esc_state = ESnormal;
 		return true;
 	case 0x1b:
-		osc_escape = true;
+		string_escape = true;
 		return true;
 	case 0x18: case 0x1a:
 		esc_state = ESnormal;
 		return true;
 	case '\r': case '\n':
+		if (!osc) return true;
 		esc_state = ESnormal;
 		return false;
 	default:
 		if (utf8 && c >= 0xc2 && c <= 0xf4)
-			osc_utf8_left = c < 0xe0 ? 1 : c < 0xf0 ? 2 : 3;
-		if (osc_length < sizeof(osc_query)) osc_query[osc_length++] = c;
+			string_utf8_left = c < 0xe0 ? 1 : c < 0xf0 ? 2 : 3;
+		if (osc && osc_length < sizeof(osc_query)) osc_query[osc_length++] = c;
 		return true;
 	}
 }

@@ -172,8 +172,8 @@ private:
 	u32 translate_char(u32);
 	void set_cursor_type();
 	void linux_specific();
-	void begin_osc();
-	bool consume_osc(u8 c);
+	void begin_string();
+	bool consume_string(u8 c);
 	void finish_osc(bool bel);
 	void report_color(u32 command, u32 color, bool bel);
 	void begin_set_palette();
@@ -194,7 +194,8 @@ private:
 	static bool init_ambiguous_wide();
 
 	typedef enum {
-		ESnormal = 0, ESesc, ESsquare, ESnonstd, ESpercent, EScharset, EShash, ESfunckey, ESkeep, ESprivateCSI
+		ESnormal = 0, ESesc, ESsquare, ESnonstd, ESpercent, EScharset, EShash, ESfunckey, ESkeep,
+		ESignoreCSI, ESignoreESC, ESignoreString
 	} EscapeState;
 
 	EscapeState esc_state;
@@ -276,10 +277,10 @@ private:
 	// action parameters
 	#define NPAR 16
 	u16 npar, param[NPAR];
-	bool q_mode, palette_mode, osc_escape;
+	bool q_mode, palette_mode, string_escape;
 	// Only retain a possible color query. Discard longer payloads in place.
 	char osc_query[8];
-	u8 osc_length, osc_utf8_left;
+	u8 osc_length, string_utf8_left;
 
 	//history
 	static u16 history_lines;

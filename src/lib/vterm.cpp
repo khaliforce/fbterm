@@ -300,19 +300,40 @@ void VTerm::input(const u8 *buf, u32 count)
 		count--;
 		rescan = 0;
 
-		// 사설 CSI는 종료 문자까지 소비한다. 중단된 시퀀스 뒤의 UTF-8은 다시 해석한다.
-		if (esc_state == ESprivateCSI && c >= 0x20) {
-			if (c < 0x40 || c == 0x7f) continue;
+		if ((esc_state == ESignoreString || (esc_state == ESnonstd && !palette_mode))
+		    && consume_string(c)) continue;
+
+		// UTF-8 연속 바이트와 독립된 C1 제어 문자를 구분한다.
+		if (esc_state == ESnormal && utf8 && !utf8_count && !mode_flags.display_ctrl) {
+			switch (c) {
+			case 0x9b:
+				clear_param();
+				esc_state = ESsquare;
+				continue;
+			case 0x90: case 0x98: case 0x9d: case 0x9e: case 0x9f:
+				begin_string();
+				esc_state = c == 0x9d ? ESnonstd : ESignoreString;
+				continue;
+			case 0x9c:
+				continue;
+			}
+		}
+
+		// 중간 문자가 더 붙으면 기존 문자 집합이나 화면 명령을 실행하지 않는다.
+		if ((esc_state == ESpercent || esc_state == EScharset || esc_state == EShash)
+		    && c >= 0x20 && c <= 0x2f) esc_state = ESignoreESC;
+
+		// ESC와 CSI의 종료 문자 범위가 다르다. 잘린 명령 뒤의 UTF-8은 다시 해석한다.
+		if ((esc_state == ESignoreCSI || esc_state == ESignoreESC) && c >= 0x20) {
+			if (c == 0x7f || c < (esc_state == ESignoreCSI ? 0x40u : 0x30u)) continue;
 			esc_state = ESnormal;
 			if (c < 0x7f) continue;
 		}
 
-		if (esc_state == ESnonstd && !palette_mode && consume_osc(c)) continue;
-
-		// Accept a standalone C1 OSC, never a continuation of UTF-8 text.
-		if (esc_state == ESnormal && c == 0x9d && utf8 && !utf8_count && !mode_flags.display_ctrl) {
-			begin_osc();
-			esc_state = ESnonstd;
+		// 지원하지 않는 DEC 전용 명령을 같은 글자의 일반 CSI로 처리하지 않는다.
+		if (esc_state == ESsquare && q_mode && c >= 0x40 && c <= 0x7e &&
+		    c != 'h' && c != 'l' && c != 'c') {
+			esc_state = ESnormal;
 			continue;
 		}
 

@@ -50,7 +50,12 @@ const VTerm::Sequence VTerm::escape_sequences[] = {
 
 	// ESesc
 	{ '[', &VTerm::clear_param,	ESsquare },
-	{ ']', &VTerm::begin_osc,	ESnonstd },
+	{ ']', &VTerm::begin_string,	ESnonstd },
+	{ 'P', &VTerm::begin_string, ESignoreString },
+	{ 'X', &VTerm::begin_string, ESignoreString },
+	{ '^', &VTerm::begin_string, ESignoreString },
+	{ '_', &VTerm::begin_string, ESignoreString },
+	{ ' ' | ADDSAME(15), 0, ESignoreESC },
 	{ '%', 0,	ESpercent },
 	{ '#', 0,	EShash },
 	{ '(', &VTerm::current_is_g0,	EScharset },
@@ -69,7 +74,9 @@ const VTerm::Sequence VTerm::escape_sequences[] = {
 
 	// ESsquare
 	{ '[', 0,	ESfunckey },
-	{ '<' | ADDSAME(2), 0, ESprivateCSI },
+	{ ' ' | ADDSAME(15), 0, ESignoreCSI },
+	{ ':', 0, ESignoreCSI },
+	{ '<' | ADDSAME(2), 0, ESignoreCSI },
 	{ '?', &VTerm::set_q_mode,	ESkeep },
 	{ '0' | ADDSAME(9), &VTerm::param_digit,	ESkeep },
 	{ ';', &VTerm::next_param,	ESkeep },

@@ -40,6 +40,26 @@ private:
 int main()
 {
 	for (unsigned chunk = 1; chunk <= 32; ++chunk) {
+		// Codex 검색창에서 Herdr가 보내는 커서 모양 지정과 각종 확장 명령.
+		Terminal find;
+		find.feed("Find: \033[6 q\033[?25h\033[6n", chunk);
+		CHECK(find.reply == "\033[1;7R" && find.charCode(6, 0) == ' ');
+		for (char final = '@'; final <= '~'; ++final) {
+			for (char middle = ' '; middle <= '/'; ++middle)
+				find.feed(std::string("\033[?2026") + middle + final, chunk);
+		}
+		find.feed("\033[ q\033[4:3m\033[?4D\033[?6n\033[!p\033[1;2$z"
+		          "\033(B\033*B\033+0\033%/G\033 F\2336 q한", chunk);
+		CHECK(find.reply == "\033[1;7R" && find.charCode(6, 0) == 0xd55c);
+
+		Terminal strings;
+		strings.feed("A\033P$q q\033\\\033_G한글일끝\033\\\033^P\r\nR\033\\"
+		             "\033X10;?\033\\B\220long\234\230text\234\236msg\234\237G\234C", chunk);
+		strings.feed("\033_G" + std::string(8192, 'x') + "\033\\D"
+		             "\033Pcancel\030E\033_ignore\032F\033Pstop\033[32mG", chunk);
+		for (unsigned i = 0; i < 7; ++i) CHECK(strings.charCode(i, 0) == 'A' + i);
+		CHECK(strings.charAttr(6, 0).fcolor == 2 && strings.reply.empty());
+
 		// Herdr의 Ctrl+B 진입과 탭 전환에서 키보드 모드가 바뀐다.
 		Terminal keyboard;
 		keyboard.feed("A\033[sB\033[<1u\033[>31uC\033[<1u\033[>7u\033[<uD", chunk);

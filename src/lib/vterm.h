@@ -272,7 +272,7 @@ private:
 
 	static CharAttr default_char_attr;
 	u32 cur_fcolor, cur_bcolor;
-	s8 cur_underline_color, cur_halfbright_color;
+	signed char cur_underline_color, cur_halfbright_color;
 
 	// action parameters
 	#define NPAR 16

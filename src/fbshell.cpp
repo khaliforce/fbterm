@@ -24,6 +24,8 @@
 #include <string.h>
 #include <signal.h>
 #include <termios.h>
+#include <errno.h>
+#include <sys/wait.h>
 #include <fcntl.h>
 #include <sys/time.h>
 #include <sys/ioctl.h>
@@ -589,10 +591,39 @@ void FbShell::switchVt(bool enter, FbShell *peer)
 	}
 }
 
+// A file-capability executable can miss user entries in ncurses secure mode.
+// Query after exec so the lookup sees the same database as ordinary clients.
+static bool hasFbTermEntry()
+{
+	pid_t pid = fork();
+	if (pid < 0) return false;
+	if (!pid) {
+		int fd = open("/dev/null", O_WRONLY);
+		if (fd < 0 || dup2(fd, STDOUT_FILENO) < 0 || dup2(fd, STDERR_FILENO) < 0)
+			_exit(1);
+		execl("/usr/bin/infocmp", "infocmp", "fbterm", (char *)NULL);
+		_exit(1);
+	}
+
+	int status;
+	while (waitpid(pid, &status, 0) < 0)
+		if (errno != EINTR) return false;
+	return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+}
+
 void FbShell::initShellProcess()
 {
 	if (tty0_fd != -1) close(tty0_fd);
 	FbTerm::instance()->initChildProcess();
+
+	const char *overrideTerm = getenv("FBTERM_TERM");
+	bool useFbTerm = !(overrideTerm && !strcmp(overrideTerm, "linux")) &&
+	                 hasFbTermEntry();
+	setenv("TERM", useFbTerm ? "fbterm" : "linux", 1);
+	if (useFbTerm && screen->trueColor())
+		setenv("COLORTERM", "truecolor", 1);
+	else
+		unsetenv("COLORTERM");
 
 	if (!firstShell) return;
 

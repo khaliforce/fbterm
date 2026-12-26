@@ -10,8 +10,8 @@ index b023297..2c5ba34 100644
  EXTRA_DIST = fbterm
  
  install-data-local:
--	tic fbterm
-+	TERMINFO=$(DESTDIR)/usr/share/terminfo tic fbterm
+-	tic -x fbterm
++	TERMINFO=$(DESTDIR)/usr/share/terminfo tic -x fbterm
 diff --git a/terminfo/Makefile.in b/terminfo/Makefile.in
 index 92cfbd9..ae09eb7 100644
 --- a/terminfo/Makefile.in
@@ -20,8 +20,8 @@ index 92cfbd9..ae09eb7 100644
  
  
  install-data-local:
--	tic fbterm
-+	TERMINFO=$(DESTDIR)/usr/share/terminfo tic fbterm
+-	tic -x fbterm
++	TERMINFO=$(DESTDIR)/usr/share/terminfo tic -x fbterm
  
  # Tell versions [3.59,3.63) of GNU make to not export all variables.
  # Otherwise a system limit (for SysV at least) may be exceeded.

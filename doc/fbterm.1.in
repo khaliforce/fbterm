@@ -86,6 +86,15 @@ display available VESA video modes
 
 .TP
 see comments in \fI$HOME/.fbtermrc\fR for details of these options.
+.TP
+.B \-\-hangul\-ctrl\-space
+Map the Hangul key to Ctrl+Space. Disabled by default.
+.TP
+.B \-\-right\-alt\-ctrl\-space
+Map Right Alt to Ctrl+Space. Leave disabled if you use AltGr.
+The corresponding configuration keys are hangul-ctrl-space and
+right-alt-ctrl-space. Set either to yes in ~/.fbtermrc to enable it.
+An external input method handles composition.
 .SH "SHORTCUT SUMMARY"
 keyboard:
   CTRL_ALT_E:    exit from FbTerm
@@ -169,20 +178,33 @@ put a image to frame buffer device with a image viewer. A wrapper script using f
 Attention: 1) do not enable background image on frame buffer device with 8bpp depth, because FbTerm changes color map
 table for correct text rendering; 2) if the screen shot is different from the original image, try to use a fast scrolling
 disabled frame buffer device.
-.SH "256 COLOR EXTENSION"
-FbTerm supports xterm's 256 color mode extension. The first 16 colors are the default terminal colors. Additionally, there's
-a 6x6x6 color cube, and 24 grayscale tones. But xterm's 256 color escape sequences conflict with the linux sequences implemented by FbTerm,
-so private escape sequences were introduced to support this feature:
-\fB
-.br
-
-    ESC [ 1 ; n }                   set foreground color to n (0 - 255)
-    ESC [ 2 ; n }                   set background color to n (0 - 255)
-    ESC [ 3 ; n ; r ; g ; b }       set color n to (r, g, b) ,  n, r, g, b all in (0 - 255)
-\fR
-
-A new terminfo database entry named "fbterm" was added to use these private sequences, all program based on terminfo should work with it.
-By default, FbTerm sets environment variable "TERM" to value "linux", user need run "TERM=fbterm /path/to/program" to enable 256 color mode.
+.SH "TERMINAL AND COLOR SUPPORT"
+Child shells use TERM=fbterm when the fbterm entry is available.
+If it is missing or FBTERM_TERM=linux is set, FbTerm uses TERM=linux
+and clears COLORTERM. The outer console environment remains unchanged.
+On framebuffers of at least 24 bits per pixel, fbterm mode also exports
+COLORTERM=truecolor. Actual colors depend on the display hardware.
+.PP
+The bundled terminfo entry preserves Linux function keys and advertises
+256 indexed colors. Compile it with
+.B tic \-x \-o "$HOME/.terminfo" terminfo/fbterm
+from the source tree. Use TERM=linux for applications on remote hosts
+that lack this entry.
+.PP
+FbTerm accepts bright ANSI colors and standard SGR sequences.
+Use 38 for foreground and 48 for background.
+.nf
+    ESC [ 38 ; 5 ; n m          indexed foreground, n from 0 to 255
+    ESC [ 48 ; 2 ; r ; g ; b m  RGB background, components from 0 to 255
+    ESC [ 39 ; 49 m             restore default colors
+.fi
+The original private color sequences and bare Linux SGR 38 remain available.
+Supported OSC color queries receive replies. Unsupported control strings
+are consumed without displaying their contents.
+.SH "MOUSE REPORTING"
+With GPM running, applications can request button events (1000),
+drag tracking (1002), all motion (1003) and SGR coordinates (1006).
+Legacy mouse reporting remains available.
 .SH "INPUT METHOD"
 Instead of adding input method directly in FbTerm, a client-server based input method framework is designed to do
 this work. FbTerm acts as a client, standalone IM program as a server, and they run in separated processes.
@@ -191,12 +213,9 @@ As a normal IM user, you should install a IM program written for FbTerm, and spe
 CTRL_SPACE is the shortcut to activate/deactivate input method. And CTRL_ALT_K may be used to kill the IM program when it has freezed. 
 
 .SH "SECURITY NOTES"
-FbTerm tries to change linux kernel key map table to setup shortcuts, which requires \fISYS_TTY_CONFIG\fR capability since kernel
-version 2.6.15. It means FbTerm should be a setuid 0 program to allow non-root users to use shortcuts. FbTerm only
-switches to root privilege temporarily when changing key map table, we believe it's pretty much free from security problems.
-If you really don't like this and have a linux kernel with file system capabilities enabled, which allow user to give
-binaries a subset of root's powers without using setuid 0 (official kernel 2.6.27 includes it), you can run command
-"\fBsudo setcap 'cap_sys_tty_config+ep' /path/to/fbterm\fR".
+Changing console key mappings requires CAP_SYS_TTY_CONFIG.
+Grant this capability only to a trusted, root-owned executable
+with restricted execute permissions. Do not install FbTerm setuid root.
 
 FbTerm redirects /dev/tty0 output to the pseudo terminal of current sub-window. In linux before version 2.6.10, anybody can do this
 as long as the output was not redirected yet; since version 2.6.10, only root or a process with the \fICAP_SYS_ADMIN\fR capability may do this.

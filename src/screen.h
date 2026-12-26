@@ -36,6 +36,7 @@ class Screen
 {
 	DECLARE_INSTANCE(Screen)
 public :
+	bool trueColor() const { return mBitsPerPixel >= 24; }
 	u32 width() { return mWidth; }
 	u32 height() { return mHeight; }
 	u16 cols() { return mCols; }

@@ -23,6 +23,10 @@ right-alt-ctrl-space=yes
 
 Key remapping requires permission to configure the Linux console. Leave the second option off if you use AltGr. The input method handles Hangul composition.
 
+## Terminal capabilities
+
+With the bundled terminfo entry installed, child shells use `TERM=fbterm` and report 256 colors. On a 24-bit or deeper framebuffer they also export `COLORTERM=truecolor`. Linux function key sequences stay unchanged. A missing entry selects `linux`. Run `FBTERM_TERM=linux ./src/fbterm` to request that mode explicitly. For a remote host without this entry, use `TERM=linux ssh host`.
+
 ## Build and test on Debian 13 amd64
 
 Run these commands from a fresh checkout. The patch loop applies the Debian build fixes once.
@@ -34,6 +38,7 @@ autoreconf -fi
 ./configure --enable-gpm
 make
 make check
+tic -x -o "$HOME/.terminfo" terminfo/fbterm
 ```
 
 Run `./src/fbterm` from a local Linux virtual console with read/write access to `/dev/fb0`. Mouse support requires a running GPM service. See the [original README](README) for the upstream features and shortcuts.

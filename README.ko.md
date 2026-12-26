@@ -23,6 +23,10 @@ right-alt-ctrl-space=yes
 
 키 매핑에는 Linux 콘솔 설정 권한이 필요합니다. AltGr를 사용한다면 두 번째 설정을 끄세요. 한글 조합은 입력기가 담당합니다.
 
+## 터미널 기능 감지
+
+동봉한 terminfo를 설치하면 자식 셸에 `TERM=fbterm`을 설정하고 256색을 알립니다. 프레임버퍼가 24비트 이상이면 `COLORTERM=truecolor`도 설정합니다. Linux 기능 키 시퀀스는 유지합니다. 항목이 없으면 `linux`를 사용합니다. 직접 호환 모드를 선택하려면 `FBTERM_TERM=linux ./src/fbterm`으로 실행하세요. 원격 장비에 해당 항목이 없다면 `TERM=linux ssh host`로 접속하세요.
+
 ## Debian 13 amd64에서 빌드와 테스트
 
 새로 복제한 저장소에서 실행하세요. 반복문은 Debian 빌드 패치를 한 번 적용합니다.
@@ -34,6 +38,7 @@ autoreconf -fi
 ./configure --enable-gpm
 make
 make check
+tic -x -o "$HOME/.terminfo" terminfo/fbterm
 ```
 
 `/dev/fb0`에 읽기와 쓰기 권한이 있는 로컬 가상 콘솔에서 `./src/fbterm`을 실행하세요. 마우스를 쓰려면 GPM 서비스가 실행 중이어야 합니다. 기본 기능과 단축키는 [원본 README](README)를 참고하세요.
